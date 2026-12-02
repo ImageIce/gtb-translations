@@ -137,6 +137,7 @@ pub fn generate_output(
                     OutputTranslation {
                         translation: translation.text.clone(),
                         is_approved: translation.is_approved,
+                        is_shared: translation.is_shared,
                         approved_at: translation.approved_at.clone(),
                     },
                 );

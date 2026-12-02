@@ -98,13 +98,14 @@ for (const key of themeKeys) {
     const newEntry = newTranslations[language];
     if (isDeepStrictEqual(oldEntry, newEntry)) continue;
 
-    const counts = byLanguage.get(language) ?? { added: 0, removed: 0, text: 0, approval: 0, dates: 0 };
+    const counts = byLanguage.get(language) ?? { added: 0, removed: 0, text: 0, approval: 0, dates: 0, shared: 0 };
     if (!oldEntry) counts.added++;
     else if (!newEntry) counts.removed++;
     else {
       counts.text += (oldEntry.translation ?? null) !== (newEntry.translation ?? null);
       counts.approval += (oldEntry.is_approved ?? false) !== (newEntry.is_approved ?? false);
       counts.dates += (oldEntry.approved_at ?? null) !== (newEntry.approved_at ?? null);
+      counts.shared += (oldEntry.is_shared ?? null) !== (newEntry.is_shared ?? null);
     }
     byLanguage.set(language, counts);
   }
@@ -132,10 +133,10 @@ addSection(report, `Stats strings (${statsChanges.length} changed)`, statsChange
 const languages = [...byLanguage].filter(([, counts]) => Object.values(counts).some(Boolean));
 if (languages.length > 0) {
   report.push('### Translation changes by language', '',
-    '| Language | Added | Removed | Text changed | Approval changed | Approval date changed |',
-    '| --- | ---: | ---: | ---: | ---: | ---: |');
+    '| Language | Added | Removed | Text changed | Approval changed | Approval date changed | Shared status changed |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: |');
   for (const [language, counts] of languages.sort(([a], [b]) => a.localeCompare(b))) {
-    report.push(`| ${inline(language.replaceAll('|', '\\|'))} | ${counts.added} | ${counts.removed} | ${counts.text} | ${counts.approval} | ${counts.dates} |`);
+    report.push(`| ${inline(language.replaceAll('|', '\\|'))} | ${counts.added} | ${counts.removed} | ${counts.text} | ${counts.approval} | ${counts.dates} | ${counts.shared} |`);
   }
   report.push('');
 }

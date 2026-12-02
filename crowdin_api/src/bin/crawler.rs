@@ -22,6 +22,9 @@ const CROWDIN_PHRASES_URL: &str = "https://crowdin.com/backend/phrases";
 const CROWDIN_PHRASES_COUNT_URL: &str = "https://crowdin.com/backend/phrases/bilingual_count";
 const CROWDIN_PHRASES_WITH_SUGGESTIONS_URL: &str =
     "https://crowdin.com/backend/phrases/phrases_with_suggestions";
+const CROWDIN_MULTILINGUAL_URL: &str = "https://crowdin.com/backend/phrases/multilingual";
+const CROWDIN_MULTILINGUAL_COUNT_URL: &str =
+    "https://crowdin.com/backend/phrases/multilingual_count";
 const CROWDIN_ALL_LANG_URL: &str = "https://crowdin.com/backend/suggestions/all_languages";
 const DEFAULT_CONCURRENCY: usize = 32;
 const MAX_CONCURRENCY: usize = 64;
@@ -157,6 +160,7 @@ struct MetaItem {
     id: String,
     theme: String,
     source: Option<String>,
+    is_duplicate: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -179,6 +183,7 @@ struct StatsString {
 
 // Crowdin file ID -> output name -> Crowdin string ID.
 type StatsSelection = BTreeMap<String, BTreeMap<String, String>>;
+type SharedByLanguage = HashMap<String, bool>;
 
 #[derive(Debug, Clone, Serialize)]
 struct OutputTranslation {
@@ -186,6 +191,7 @@ struct OutputTranslation {
     text: Option<String>,
     language_id: Option<String>,
     is_approved: bool,
+    is_shared: Option<bool>,
     approved_by: Option<String>,
     approved_at: Option<String>,
 }
@@ -315,25 +321,48 @@ impl CrowdinCrawler {
         file_id: &str,
         page: usize,
     ) -> Result<Value> {
+        self.query_crowdin_phrases(url, file_id, page, &[], "")
+            .await
+    }
+
+    async fn query_crowdin_phrases(
+        &self,
+        url: &str,
+        file_id: &str,
+        page: usize,
+        languages: &[&str],
+        query: &str,
+    ) -> Result<Value> {
         let mut payload = vec![
             ("project_id".to_string(), self.config.project_id.clone()),
-            (
-                "target_language_id".to_string(),
-                self.config.meta_language_id.clone(),
-            ),
             ("file_id".to_string(), file_id.to_string()),
             ("page".to_string(), page.to_string()),
             ("filter".to_string(), "0".to_string()),
             ("custom_filter".to_string(), custom_filter_payload()),
-            ("query".to_string(), "".to_string()),
+            ("query".to_string(), query.to_string()),
             ("search_option".to_string(), "0".to_string()),
             ("case_sensitive".to_string(), "false".to_string()),
             ("search_full_match".to_string(), "false".to_string()),
             ("search_strict".to_string(), "false".to_string()),
             ("show_contextual_strings".to_string(), "false".to_string()),
         ];
+        if languages.is_empty() {
+            payload.push((
+                "target_language_id".to_string(),
+                self.config.meta_language_id.clone(),
+            ));
+        } else {
+            payload.push(("workflow_step_id".to_string(), "0".to_string()));
+            payload.extend(
+                languages
+                    .iter()
+                    .map(|id| ("target_language_ids[]".to_string(), id.to_string())),
+            );
+        }
         let label = match url {
-            CROWDIN_PHRASES_COUNT_URL => "phrase count".to_string(),
+            CROWDIN_PHRASES_COUNT_URL | CROWDIN_MULTILINGUAL_COUNT_URL => {
+                format!("phrase count for file {file_id}")
+            }
             CROWDIN_PHRASES_WITH_SUGGESTIONS_URL => {
                 payload.extend([
                     ("request".to_string(), "3".to_string()),
@@ -371,6 +400,84 @@ impl CrowdinCrawler {
             .ok_or_else(|| anyhow!("No data found in phrases endpoint response"))?;
 
         Ok(data)
+    }
+
+    async fn get_shared_status(
+        &self,
+        file_id: &str,
+        items: &[MetaItem],
+        is_selection: bool,
+    ) -> Result<HashMap<String, SharedByLanguage>> {
+        let duplicates: HashSet<_> = items
+            .iter()
+            .filter(|item| item.is_duplicate != Some(false))
+            .map(|item| item.id.as_str())
+            .collect();
+        if duplicates.is_empty() {
+            return Ok(HashMap::new());
+        }
+
+        let languages: Vec<_> = self
+            .config
+            .target_languages
+            .iter()
+            .filter(|language| language.id != "-1")
+            .map(|language| language.id.as_str())
+            .collect();
+        let requests = if is_selection {
+            duplicates.iter().map(|id| (1, *id)).collect::<Vec<_>>()
+        } else {
+            let count = self
+                .query_crowdin_phrases(CROWDIN_MULTILINGUAL_COUNT_URL, file_id, 1, &languages, "")
+                .await?;
+            let pages = extract_positive_usize(&count, "pages")
+                .context("invalid multilingual page count")?;
+            (1..=pages).map(|page| (page, "")).collect()
+        };
+        eprintln!("crawler: fetching shared translation status for file {file_id}");
+        let languages = languages.as_slice();
+        let duplicates = &duplicates;
+        let batches: Vec<Vec<(String, SharedByLanguage)>> = stream::iter(requests)
+            .map(|(page, query)| async move {
+                let data = self
+                    .query_crowdin_phrases(
+                        CROWDIN_MULTILINGUAL_URL,
+                        file_id,
+                        page,
+                        languages,
+                        query,
+                    )
+                    .await?;
+                let phrases = data["phrases"]
+                    .as_array()
+                    .context("missing multilingual phrases")?;
+                let mut statuses = Vec::new();
+                for entry in phrases {
+                    let phrase = &entry["translation"];
+                    let Some(id) = value_to_string_ref(&phrase["id"]) else {
+                        continue;
+                    };
+                    if !duplicates.contains(id.as_str()) {
+                        continue;
+                    }
+                    let Some(flags) = phrase["has_master_suggestions_per_language"].as_object()
+                    else {
+                        continue;
+                    };
+                    let values: SharedByLanguage = flags
+                        .iter()
+                        .filter_map(|(language, flag)| {
+                            Some((language.clone(), flag["has_master_suggestions"].as_bool()?))
+                        })
+                        .collect();
+                    statuses.push((id, values));
+                }
+                Ok::<_, anyhow::Error>(statuses)
+            })
+            .buffer_unordered(crawler_concurrency())
+            .try_collect()
+            .await?;
+        Ok(batches.into_iter().flatten().collect())
     }
 
     async fn get_all_languages_for_translation(&self, translation_id: &str) -> Result<Vec<Value>> {
@@ -558,6 +665,10 @@ impl CrowdinCrawler {
             }
         }
 
+        let shared = Arc::new(
+            self.get_shared_status(file_id, &meta_items, selection.is_some())
+                .await?,
+        );
         let items = Arc::new(meta_items);
         let meta_map = Arc::new(meta_translations);
         let theme_total = items.len();
@@ -580,6 +691,7 @@ impl CrowdinCrawler {
             .map(|item| {
                 let crawler = self.clone();
                 let meta_map = meta_map.clone();
+                let shared = shared.clone();
                 let theme_progress = theme_progress.clone();
                 let theme_bar = theme_bar.clone();
                 async move {
@@ -590,11 +702,13 @@ impl CrowdinCrawler {
                         .get_all_languages_for_translation(&item.id)
                         .await
                         .with_context(|| format!("failed all_languages for id {}", item.id))?;
+                    let shared = shared.get(&item.id);
                     let output = build_output_theme(
                         item,
                         meta_translation,
                         others,
                         crawler.language_order.as_ref(),
+                        shared,
                     )?;
                     let done = theme_progress.fetch_add(1, Ordering::Relaxed) + 1;
                     if interactive {
@@ -674,6 +788,7 @@ impl CrowdinCrawler {
                             PublishedTranslation {
                                 translation: Some(text),
                                 is_approved: entry.is_approved,
+                                is_shared: entry.is_shared,
                                 approved_at: entry.approved_at,
                             },
                         ))
@@ -760,10 +875,14 @@ fn parse_page_phrases(
             .and_then(Value::as_str)
             .ok_or_else(|| anyhow!("translation missing `key`"))?
             .to_string();
+        let is_duplicate = value_to_string_ref(&translation["duplicate_of"])
+            .and_then(|id| id.parse::<u64>().ok())
+            .map(|id| id != 0);
 
         meta_items.push(MetaItem {
             id: id.clone(),
             theme,
+            is_duplicate,
             source: translation
                 .get("text")
                 .and_then(Value::as_str)
@@ -796,6 +915,9 @@ fn parse_page_phrases(
                 .and_then(|validation| validation.get("approved"))
                 .and_then(Value::as_bool)
                 .unwrap_or(phrase_approved),
+            is_shared: (is_duplicate == Some(true))
+                .then(|| translation["has_master_suggestions"].as_bool())
+                .flatten(),
             approved_by: validation
                 .and_then(|validation| validation.get("approved_by"))
                 .and_then(value_to_string_ref),
@@ -815,6 +937,7 @@ fn build_output_theme(
     meta_translation: OutputTranslation,
     others: Vec<Value>,
     language_order: &HashMap<String, usize>,
+    shared: Option<&SharedByLanguage>,
 ) -> Result<OutputTheme> {
     let mut translations = Vec::with_capacity(others.len() + 1);
     // The phrases endpoint only gives the meta language suggestion for the current context.
@@ -835,11 +958,23 @@ fn build_output_theme(
                 .get("approved")
                 .and_then(Value::as_bool)
                 .unwrap_or(false),
+            is_shared: None,
             approved_by: approved.get("approved_by").and_then(value_to_string_ref),
             approved_at: approved
                 .get("approved_date_iso")
                 .and_then(value_to_string_ref),
         });
+    }
+    for translation in &mut translations {
+        translation.is_shared = match (translation.text.as_deref(), item.is_duplicate) {
+            (None | Some(""), _) => None,
+            (_, Some(false)) => Some(false),
+            _ => translation
+                .language_id
+                .as_deref()
+                .and_then(|language| shared?.get(language).copied())
+                .or(translation.is_shared),
+        };
     }
     translations.sort_by_key(|translation| {
         translation

@@ -9,6 +9,7 @@ export type Multiword = {
 export type Translation = {
   translation: string;
   is_approved: boolean;
+  is_shared?: boolean | null;
   approved_at: string | null;
 };
 

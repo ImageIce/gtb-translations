@@ -30,6 +30,7 @@ pub struct SourceTranslation {
     pub language_id: String,
     #[serde(default)]
     pub is_approved: bool,
+    pub is_shared: Option<bool>,
     pub approved_at: Option<String>,
     pub approved_by: Option<String>,
 }
@@ -59,6 +60,7 @@ pub struct OccurrenceOutput {
 pub struct OutputTranslation {
     pub translation: Option<String>,
     pub is_approved: bool,
+    pub is_shared: Option<bool>,
     pub approved_at: Option<String>,
 }
 

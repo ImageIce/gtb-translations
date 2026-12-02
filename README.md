@@ -22,6 +22,12 @@ Database Changes Report in its Actions summary. Published updates also get a rep
 The upstream project documents
 the crawler and its configuration in the [maintainers guide](crowdin_api/MAINTAINERS.md).
 
+Theme and stats translation entries include `is_shared`. `true` means Crowdin shows its yellow
+**Shared** badge for that string and language. `false` means no badge, including local Complement
+aliases. `null` means no translation or no verified badge status. Crowdin only exposes the badge
+for duplicate strings in languages the sync account can open in the editor. Upstream imports
+without badge metadata also use `null`.
+
 ### GtbStructures stats translations
 
 The `crowdin` sync also refreshes [`lib/source/stats-translations.json`](lib/source/stats-translations.json).

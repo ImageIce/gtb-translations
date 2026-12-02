@@ -86,6 +86,7 @@ fn mix_completions(theme: &SourceTheme, completions: &HashMap<String, Vec<String
                 text: Some(completion.clone()),
                 language_id: "-1".to_string(),
                 is_approved: true,
+                is_shared: Some(false),
                 approved_at: Some(String::new()),
                 approved_by: Some(String::new()),
             });
