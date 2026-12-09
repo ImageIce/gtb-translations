@@ -333,6 +333,12 @@
         "is_shared": false,
         "approved_at": "2026-09-15T21:53:51-04:00"
       },
+      "ko": {
+        "translation": "장인",
+        "is_approved": false,
+        "is_shared": false,
+        "approved_at": null
+      },
       "pt_br": {
         "translation": "Artesão",
         "is_approved": true,
@@ -1848,6 +1854,12 @@
         "is_approved": true,
         "is_shared": false,
         "approved_at": "2026-09-15T21:53:50-04:00"
+      },
+      "ko": {
+        "translation": "유망주",
+        "is_approved": false,
+        "is_shared": false,
+        "approved_at": null
       },
       "pt_br": {
         "translation": "Prospecto",
@@ -6028,6 +6040,12 @@
         "is_approved": true,
         "is_shared": false,
         "approved_at": "2026-05-12T00:26:14-04:00"
+      },
+      "ko": {
+        "translation": "%%gold%%%%bold%%GUESS THE BUILD",
+        "is_approved": false,
+        "is_shared": false,
+        "approved_at": null
       },
       "no": {
         "translation": "%%gold%%%%bold%%GUESS THE BUILD",
