@@ -40953,19 +40953,6 @@
             "reference": "Czech / Polish"
           }
         ]
-      },
-      {
-        "multiword": "원형",
-        "occurrences": [
-          {
-            "theme": "Circle",
-            "reference": "Korean"
-          },
-          {
-            "theme": "Sphere",
-            "reference": "Korean"
-          }
-        ]
       }
     ],
     "translations": {
@@ -41042,10 +41029,10 @@
         "approved_at": "2018-07-14T03:12:20-04:00"
       },
       "ko": {
-        "translation": "원형",
-        "is_approved": true,
-        "is_shared": true,
-        "approved_at": "2017-08-18T01:58:40-04:00"
+        "translation": "동그라미",
+        "is_approved": false,
+        "is_shared": false,
+        "approved_at": null
       },
       "no": {
         "translation": "Sirkel",
@@ -73397,10 +73384,10 @@
         "approved_at": "2018-03-20T04:40:57-04:00"
       },
       "ko": {
-        "translation": "반딧불",
-        "is_approved": true,
-        "is_shared": true,
-        "approved_at": "2018-01-02T10:27:59-05:00"
+        "translation": "반딧불이",
+        "is_approved": false,
+        "is_shared": false,
+        "approved_at": null
       },
       "no": {
         "translation": "Ildflue",
@@ -104717,7 +104704,7 @@
         "approved_at": "2026-06-02T03:01:21-04:00"
       },
       "ko": {
-        "translation": "빙하 시대",
+        "translation": "빙하기",
         "is_approved": false,
         "is_shared": false,
         "approved_at": null
@@ -112056,7 +112043,7 @@
         "approved_at": "2026-06-02T03:01:29-04:00"
       },
       "ko": {
-        "translation": "켈프",
+        "translation": "다시마",
         "is_approved": false,
         "is_shared": false,
         "approved_at": null
@@ -127918,21 +127905,7 @@
     "id": 214809,
     "theme": "Mammoth",
     "shortcut": "mamut",
-    "multiwords": [
-      {
-        "multiword": "거대한",
-        "occurrences": [
-          {
-            "theme": "Mammoth",
-            "reference": "Korean"
-          },
-          {
-            "theme": "Titanic",
-            "reference": "Korean"
-          }
-        ]
-      }
-    ],
+    "multiwords": [],
     "translations": {
       "ru": {
         "translation": "Мамонт",
@@ -128007,10 +127980,10 @@
         "approved_at": "2026-06-02T03:01:45-04:00"
       },
       "ko": {
-        "translation": "거대한",
-        "is_approved": true,
-        "is_shared": true,
-        "approved_at": "2017-08-19T11:52:44-04:00"
+        "translation": "매머드",
+        "is_approved": false,
+        "is_shared": false,
+        "approved_at": null
       },
       "no": {
         "translation": "Mammut",
@@ -179522,10 +179495,10 @@
         "approved_at": "2018-03-28T07:47:21-04:00"
       },
       "ko": {
-        "translation": "러너",
-        "is_approved": true,
-        "is_shared": true,
-        "approved_at": "2019-09-16T02:54:16-04:00"
+        "translation": "주자",
+        "is_approved": false,
+        "is_shared": false,
+        "approved_at": null
       },
       "no": {
         "translation": "Løper",
@@ -204141,19 +204114,6 @@
             "reference": "Italian / Romanian"
           }
         ]
-      },
-      {
-        "multiword": "원형",
-        "occurrences": [
-          {
-            "theme": "Circle",
-            "reference": "Korean"
-          },
-          {
-            "theme": "Sphere",
-            "reference": "Korean"
-          }
-        ]
       }
     ],
     "translations": {
@@ -225745,21 +225705,7 @@
     "id": 215759,
     "theme": "Titanic",
     "shortcut": null,
-    "multiwords": [
-      {
-        "multiword": "거대한",
-        "occurrences": [
-          {
-            "theme": "Mammoth",
-            "reference": "Korean"
-          },
-          {
-            "theme": "Titanic",
-            "reference": "Korean"
-          }
-        ]
-      }
-    ],
+    "multiwords": [],
     "translations": {
       "ru": {
         "translation": "Титаник",
@@ -246981,10 +246927,10 @@
         "approved_at": "2019-09-20T05:16:07-04:00"
       },
       "ko": {
-        "translation": "웨어울프",
-        "is_approved": true,
-        "is_shared": true,
-        "approved_at": "2017-12-21T00:24:21-05:00"
+        "translation": "늑대인간",
+        "is_approved": false,
+        "is_shared": false,
+        "approved_at": null
       },
       "no": {
         "translation": "Varulv",
